@@ -80,6 +80,9 @@
 #
 #   - Solaris, root user: '/'
 #
+#   If managehome is false and home is not set, the home directory of an
+#   existing user is left unchanged.
+#
 # @param home_mode
 #   Manages the user's home directory permission mode. Valid values are in octal
 #   notation, specified as a string. Defaults to undef, which creates a home
@@ -293,6 +296,11 @@ define accounts::user (
       true    => $accounts::user::defaults::locked_shell,
       default => $shell,
     }
+    # Don't move the home of a user whose home directory isn't managed.
+    $_user_home = ($home == undef and !$managehome) ? {
+      true    => undef,
+      default => $_home,
+    }
     user { $name:
       ensure           => 'present',
       allowdupe        => $allowdupe,
@@ -301,7 +309,7 @@ define accounts::user (
       forcelocal       => $forcelocal,
       gid              => $group,
       groups           => $groups,
-      home             => $_home,
+      home             => $_user_home,
       iterations       => $iterations,
       managehome       => $managehome,
       membership       => $membership,
